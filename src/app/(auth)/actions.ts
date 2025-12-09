@@ -25,6 +25,16 @@ export async function login(formData: FormData) {
 export async function signup(formData: FormData) {
     const supabase = await createClient()
 
+    // Check if signups are enabled
+    const { data: settings } = await supabase
+        .from('system_settings')
+        .select('signup_enabled')
+        .single()
+
+    if (settings && settings.signup_enabled === false) {
+        return { error: 'Sign ups are currently disabled by the administrator.' }
+    }
+
     const email = formData.get('email') as string
     const password = formData.get('password') as string
     const username = formData.get('username') as string

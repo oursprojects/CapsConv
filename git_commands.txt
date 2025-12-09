@@ -1,0 +1,10 @@
+HOW TO SAVE CHANGES TO GITHUB
+
+1. Stage your changes:
+   git add .
+
+2. Save your changes (Commit):
+   git commit -m "Description of what you changed"
+
+3. Upload your changes (Push):
+   git push

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Database } from '@/types/database.types'
+import { deleteUser as deleteUserAction } from '@/app/(dashboard)/dashboard/admin/actions'
 
 type Profile = Database['public']['Tables']['profiles']['Row']
 
@@ -12,6 +13,11 @@ type Profile = Database['public']['Tables']['profiles']['Row']
  */
 export function useAdminDashboard() {
     const [users, setUsers] = useState<Profile[]>([])
+    const [systemSettings, setSystemSettings] = useState<{
+        id: number
+        signup_enabled: boolean
+        maintenance_mode: boolean
+    } | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<Error | null>(null)
     const [storageHealth, setStorageHealth] = useState<{
@@ -45,6 +51,20 @@ export function useAdminDashboard() {
         [supabase]
     )
 
+    const fetchSystemSettings = useCallback(async () => {
+        try {
+            const { data, error } = await supabase
+                .from('system_settings')
+                .select('*')
+                .single()
+
+            if (error) throw error
+            setSystemSettings(data)
+        } catch (err) {
+            console.error('Error fetching system settings:', err)
+        }
+    }, [supabase])
+
     const fetchStorageHealth = useCallback(async () => {
         try {
             // Get total user count
@@ -73,7 +93,8 @@ export function useAdminDashboard() {
     useEffect(() => {
         fetchUsers()
         fetchStorageHealth()
-    }, [fetchUsers, fetchStorageHealth])
+        fetchSystemSettings()
+    }, [fetchUsers, fetchStorageHealth, fetchSystemSettings])
 
     const updateUserRole = useCallback(
         async (
@@ -112,6 +133,37 @@ export function useAdminDashboard() {
         return data || []
     }, [supabase])
 
+    const updateSystemSettings = useCallback(
+        async (settings: { signup_enabled?: boolean; maintenance_mode?: boolean }) => {
+            if (!systemSettings?.id) return
+
+            const { error } = await supabase
+                .from('system_settings')
+                .update(settings)
+                .eq('id', systemSettings.id)
+
+            if (error) throw error
+            await fetchSystemSettings()
+        },
+        [supabase, systemSettings, fetchSystemSettings]
+    )
+
+    const deleteUser = useCallback(async (userId: string) => {
+        try {
+            const result = await deleteUserAction(userId)
+            if (result.error) throw new Error(result.error)
+
+            // Remove user from local state immediately for better UX
+            setUsers((prev) => prev.filter((u) => u.id !== userId))
+
+            // Also refetch to be sure
+            await fetchUsers()
+        } catch (err) {
+            console.error('Error deleting user:', err)
+            throw err
+        }
+    }, [fetchUsers])
+
     return {
         users,
         loading,
@@ -122,5 +174,8 @@ export function useAdminDashboard() {
         searchUsers,
         flagInactiveUsers,
         refetchStorageHealth: fetchStorageHealth,
+        systemSettings,
+        updateSystemSettings,
+        deleteUser,
     }
 }

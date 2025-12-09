@@ -355,6 +355,38 @@ export interface Database {
                     }
                 ]
             }
+            system_settings: {
+                Row: {
+                    id: number
+                    signup_enabled: boolean
+                    maintenance_mode: boolean
+                    updated_at: string
+                    updated_by: string | null
+                }
+                Insert: {
+                    id?: number
+                    signup_enabled?: boolean
+                    maintenance_mode?: boolean
+                    updated_at?: string
+                    updated_by?: string | null
+                }
+                Update: {
+                    id?: number
+                    signup_enabled?: boolean
+                    maintenance_mode?: boolean
+                    updated_at?: string
+                    updated_by?: string | null
+                }
+                Relationships: [
+                    {
+                        foreignKeyName: "system_settings_updated_by_fkey"
+                        columns: ["updated_by"]
+                        isOneToOne: false
+                        referencedRelation: "profiles"
+                        referencedColumns: ["id"]
+                    }
+                ]
+            }
         }
         Views: {
             [_ in never]: never

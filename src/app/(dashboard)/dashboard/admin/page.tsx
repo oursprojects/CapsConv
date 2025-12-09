@@ -34,6 +34,19 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select'
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import { Switch } from '@/components/ui/switch'
+import { Settings, Trash2 } from 'lucide-react'
 import type { Database as DB } from '@/types/database.types'
 
 type GlobalRole = DB['public']['Enums']['global_role']
@@ -59,6 +72,9 @@ export default function AdminPage() {
         searchUsers,
         updateUserRole,
         flagInactiveUsers,
+        systemSettings,
+        updateSystemSettings,
+        deleteUser,
     } = useAdminDashboard()
 
     const [searchQuery, setSearchQuery] = useState('')
@@ -150,6 +166,48 @@ export default function AdminPage() {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* System Settings */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Settings className="h-5 w-5" />
+                        System Settings
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="flex items-center justify-between space-x-2">
+                        <div className="flex flex-col space-y-1">
+                            <span className="font-medium">Signups Enabled</span>
+                            <span className="text-sm text-muted-foreground">
+                                Allow new users to register independently
+                            </span>
+                        </div>
+                        <Switch
+                            checked={systemSettings?.signup_enabled ?? true}
+                            onCheckedChange={(checked) =>
+                                updateSystemSettings({ signup_enabled: checked })
+                            }
+                            disabled={!systemSettings}
+                        />
+                    </div>
+                    <div className="flex items-center justify-between space-x-2">
+                        <div className="flex flex-col space-y-1">
+                            <span className="font-medium">Maintenance Mode</span>
+                            <span className="text-sm text-muted-foreground">
+                                Restrict access to administrators only
+                            </span>
+                        </div>
+                        <Switch
+                            checked={systemSettings?.maintenance_mode ?? false}
+                            onCheckedChange={(checked) =>
+                                updateSystemSettings({ maintenance_mode: checked })
+                            }
+                            disabled={!systemSettings}
+                        />
+                    </div>
+                </CardContent>
+            </Card>
 
             {/* Account Sunset Section */}
             <Card>
@@ -274,23 +332,56 @@ export default function AdminPage() {
                                                 {format(new Date(user.created_at), 'MMM d, yyyy')}
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <Select
-                                                    value={user.global_role}
-                                                    onValueChange={(value: GlobalRole) =>
-                                                        updateUserRole(user.id, value)
-                                                    }
-                                                >
-                                                    <SelectTrigger className="w-[140px]">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="basic_member">Basic</SelectItem>
-                                                        <SelectItem value="privileged_user">
-                                                            Privileged
-                                                        </SelectItem>
-                                                        <SelectItem value="global_admin">Admin</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
+                                                <div className="flex items-center justify-end gap-2">
+                                                    <Select
+                                                        value={user.global_role}
+                                                        onValueChange={(value: GlobalRole) =>
+                                                            updateUserRole(user.id, value)
+                                                        }
+                                                    >
+                                                        <SelectTrigger className="w-[140px]">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="basic_member">Basic</SelectItem>
+                                                            <SelectItem value="privileged_user">
+                                                                Privileged
+                                                            </SelectItem>
+                                                            <SelectItem value="global_admin">Admin</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>Delete User?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    This action cannot be undone. This will permanently delete the user
+                                                                    <span className="font-semibold text-foreground"> {user.username} </span>
+                                                                    and all associated data.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                <AlertDialogAction
+                                                                    onClick={() => deleteUser(user.id)}
+                                                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                                                >
+                                                                    Delete
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </div>
                                             </TableCell>
                                         </TableRow>
                                     )
